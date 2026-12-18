@@ -42,18 +42,14 @@ export default function Header({ isSindur }) {
           <Menu className="h-5 w-5" />
         </button>
 
-                {/* ★ Horizontal Logo Only (No Circle, No Extra Text) */}
+                     {/* ★ Logo Only — No Text Name */}
         <Link to="/" className="flex items-center">
-          {config.logoUrl ? (
+          {config.logoUrl && (
             <img
               src={config.logoUrl}
-              alt={config.brandName}
-              className="h-9 w-auto max-w-[200px] object-contain sm:h-11 sm:max-w-[240px]"
+              alt="Logo"
+              className="h-10 w-auto max-w-[220px] object-contain sm:h-12 sm:max-w-[260px]"
             />
-          ) : (
-            <span className="font-display text-xl font-semibold tracking-wide">
-              {config.brandName}
-            </span>
           )}
         </Link>
 
