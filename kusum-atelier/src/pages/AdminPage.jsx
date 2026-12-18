@@ -49,6 +49,7 @@ export default function AdminPage() {
   const [pinError, setPinError] = useState('');
   const [tab, setTab] = useState('orders'); // orders | cloudinary | products | categories | designers | settings
 
+    const [editingProdId, setEditingProdId] = useState(null);
   // Product form state (direct upload OR pick from Cloudinary!)
   const [newProd, setNewProd] = useState({
     name: '',
