@@ -42,38 +42,18 @@ export default function Header({ isSindur }) {
           <Menu className="h-5 w-5" />
         </button>
 
-        {/* ★ Brand Logo (Logo contains name — only subtle English text added beside/under it) */}
-        <Link to="/" className="flex items-center gap-2.5">
+                {/* ★ Horizontal Logo Only (No Circle, No Extra Text) */}
+        <Link to="/" className="flex items-center">
           {config.logoUrl ? (
-            <div className="flex items-center gap-2.5">
-              <img
-                src={config.logoUrl}
-                alt={config.brandName}
-                className="h-10 max-w-[160px] object-contain sm:h-11"
-              />
-              <span
-                className={`hidden text-[11px] font-medium uppercase tracking-[0.16em] opacity-80 sm:inline ${
-                  isSindur ? 'text-[#F0CA6C]' : 'text-[#5E1922]'
-                }`}
-              >
-                {config.brandName}
-              </span>
-            </div>
+            <img
+              src={config.logoUrl}
+              alt={config.brandName}
+              className="h-9 w-auto max-w-[200px] object-contain sm:h-11 sm:max-w-[240px]"
+            />
           ) : (
-            <div className="flex items-center gap-2.5">
-              <div
-                className={`flex h-9 w-9 items-center justify-center rounded-full font-display text-lg font-semibold ring-1 ${
-                  isSindur
-                    ? 'bg-[#8F0B19] text-[#F0CA6C] ring-[#F0CA6C]'
-                    : 'bg-[#5E1922] text-[#E5C67D] ring-[#C59B43]'
-                }`}
-              >
-                {config.brandName.charAt(0)}
-              </div>
-              <span className="font-display text-xl font-semibold tracking-wide">
-                {config.brandName}
-              </span>
-            </div>
+            <span className="font-display text-xl font-semibold tracking-wide">
+              {config.brandName}
+            </span>
           )}
         </Link>
 
