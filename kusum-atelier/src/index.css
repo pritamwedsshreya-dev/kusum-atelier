@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  /* Default Luxury Bengali Ivory & Maroon Theme */
+  .theme-default {
+    --bg-primary: #FAF6F0;
+    --bg-surface: #FFFFFF;
+    --bg-muted: #F2EAE0;
+    --text-primary: #241B19;
+    --text-secondary: #5C4B47;
+    --accent: #5E1922;
+    --accent-gold: #C59B43;
+    --border-color: rgba(197, 155, 67, 0.28);
+  }
+
+  /* ★ SubhoKusum Rich Sindur Crimson Bengali Wedding Theme */
+  .theme-sindur {
+    --bg-primary: #59050E;
+    --bg-surface: #730A15;
+    --bg-muted: #46030A;
+    --text-primary: #FFF7EB;
+    --text-secondary: #F3D9C6;
+    --accent: #E5C67D;
+    --accent-gold: #F0CA6C;
+    --border-color: rgba(240, 202, 108, 0.35);
+  }
+}
+
+/* Subtle Bengali alpona-inspired diagonal border pattern */
+.gold-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, #C59B43 50%, transparent 100%);
+}
+
+.sindur-pattern {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(240, 202, 108, 0.08) 0%, transparent 35%),
+    radial-gradient(circle at 80% 70%, rgba(184, 29, 42, 0.45) 0%, transparent 45%),
+    radial-gradient(circle at 50% 0%, rgba(240, 202, 108, 0.12) 0%, transparent 50%);
+}
+
+/* Hide scrollbars cleanly on horizontal mobile chip strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
