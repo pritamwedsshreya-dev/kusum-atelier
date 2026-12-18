@@ -58,6 +58,31 @@ export default function HomePage() {
         </div>
       </section>
 
+            {/* ★ QUICK CATEGORY EXPLORE INDICATOR */}
+      <div className="sticky top-[64px] z-30 border-b border-[#C59B43]/25 bg-[#FAF6F0]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 no-scrollbar sm:justify-center sm:px-6">
+          <a
+            href="#categories"
+            className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B43]"
+          >
+            Explore ↓
+          </a>
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              to={`/category/${cat.slug}`}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold transition ${
+                cat.slug === 'subhokusum'
+                  ? 'border-[#8F0B19] bg-[#8F0B19] text-[#FFF7EB]'
+                  : 'border-[#C59B43]/40 bg-white text-[#241B19] hover:border-[#5E1922]'
+              }`}
+            >
+              {cat.name}
+            </Link>
+          ))}
+        </div>
+      </div>
+
       {/* ★ ARTISTRY / BRUSH STROKE CLOSE-UP STRIP */}
       <section className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
         <div className="grid items-center gap-8 lg:grid-cols-12">
