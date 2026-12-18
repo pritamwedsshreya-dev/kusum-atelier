@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { UploadCloud, CheckCircle2, Loader2, X } from 'lucide-react';
+import { UploadCloud, CheckCircle2, Loader2, X, Crop } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
-/**
- * Direct upload widget for Cloudinary (images or MP4 videos).
- * Uses Unsigned Upload Preset configured in Admin → Settings (or storeConfig.js).
- * Falls back cleanly to a local preview if Cloudinary isn't configured yet.
- */
+const RATIOS = [
+  { id: '4:5', label: '4:5 Product', w: 800, h: 1000 },
+  { id: '1:1', label: '1:1 Square', w: 900, h: 900 },
+  { id: '16:9', label: '16:9 Banner', w: 1280, h: 720 },
+  { id: 'logo', label: 'Wide Logo', w: 1000, h: 300 },
+];
+
 export default function CloudinaryUpload({
   label,
   helperText,
@@ -14,24 +16,27 @@ export default function CloudinaryUpload({
   onChange,
   isSindur = false,
   compact = false,
-  resourceType = 'image', // 'image' | 'video' | 'auto'
+  resourceType = 'image',
 }) {
   const { config } = useStore();
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Crop / Reposition modal state
+  const [rawSrc, setRawSrc] = useState('');
+  const [ratio, setRatio] = useState('4:5');
+  const [zoom, setZoom] = useState(1);
+  const [posX, setPosX] = useState(0); // -100 to 100
+  const [posY, setPosY] = useState(0); // -100 to 100
 
+  const uploadBlobOrFile = async (fileOrBlob) => {
     setUploading(true);
     setStatusMsg('');
-
     try {
       if (config.cloudinaryCloudName && config.cloudinaryUploadPreset) {
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', fileOrBlob);
         formData.append('upload_preset', config.cloudinaryUploadPreset);
 
         const endpoint =
@@ -51,9 +56,9 @@ export default function CloudinaryUpload({
         const reader = new FileReader();
         reader.onload = () => {
           onChange(reader.result);
-          setStatusMsg('Preview saved locally (add Cloudinary details in Settings to upload to cloud)');
+          setStatusMsg('Preview saved locally (add Cloudinary details in Settings)');
         };
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(fileOrBlob);
       }
     } catch (err) {
       setStatusMsg(`Upload error: ${err.message}`);
@@ -62,6 +67,67 @@ export default function CloudinaryUpload({
       if (inputRef.current) inputRef.current.value = '';
     }
   };
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (resourceType === 'video') {
+      uploadBlobOrFile(file);
+      return;
+    }
+
+    // Open Crop & Reposition modal for images
+    const reader = new FileReader();
+    reader.onload = () => {
+      setRawSrc(reader.result);
+      setZoom(1);
+      setPosX(0);
+      setPosY(0);
+      setRatio('4:5');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleConfirmCrop = () => {
+    const preset = RATIOS.find((r) => r.id === ratio) || RATIOS[0];
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = preset.w;
+      canvas.height = preset.h;
+      const ctx = canvas.getContext('2d');
+
+      // White background only if transparent PNG is zoomed out; keeps crisp look
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Compute "cover" base scale × user zoom
+      const baseScale = Math.max(canvas.width / img.width, canvas.height / img.height);
+      const drawW = img.width * baseScale * zoom;
+      const drawH = img.height * baseScale * zoom;
+
+      const maxOffsetX = Math.max(0, (drawW - canvas.width) / 2);
+      const maxOffsetY = Math.max(0, (drawH - canvas.height) / 2);
+      const cx = (canvas.width - drawW) / 2 + (posX / 100) * maxOffsetX;
+      const cy = (canvas.height - drawH) / 2 + (posY / 100) * maxOffsetY;
+
+      ctx.drawImage(img, cx, cy, drawW, drawH);
+
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            setRawSrc('');
+            uploadBlobOrFile(blob);
+          }
+        },
+        ratio === 'logo' ? 'image/png' : 'image/jpeg',
+        0.92
+      );
+    };
+    img.src = rawSrc;
+  };
+
+  const activePreset = RATIOS.find((r) => r.id === ratio) || RATIOS[0];
 
   return (
     <div>
@@ -121,7 +187,7 @@ export default function CloudinaryUpload({
               <UploadCloud className="h-5 w-5 text-[#C59B43]" />
             )}
             <span className="text-[11px] font-semibold">
-              {uploading ? 'Uploading...' : compact ? 'Upload' : 'Tap to Upload to Cloudinary'}
+              {uploading ? 'Uploading...' : compact ? 'Upload' : 'Tap to Upload & Crop'}
             </span>
             {helperText && !compact && (
               <span className="text-[11px] opacity-65">{helperText}</span>
@@ -141,6 +207,120 @@ export default function CloudinaryUpload({
           <CheckCircle2 className="h-3 w-3 shrink-0" />
           {statusMsg}
         </p>
+      )}
+
+      {/* ★ Crop & Reposition Modal */}
+      {rawSrc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 text-[#241B19] shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-display text-xl font-semibold">
+                <Crop className="h-4 w-4 text-[#5E1922]" />
+                Crop & Reposition
+              </div>
+              <button
+                type="button"
+                onClick={() => setRawSrc('')}
+                className="rounded-full p-1 hover:bg-black/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Aspect Ratio Selector */}
+            <div className="flex flex-wrap gap-1.5">
+              {RATIOS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    setRatio(r.id);
+                    setPosX(0);
+                    setPosY(0);
+                  }}
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                    ratio === r.id
+                      ? 'bg-[#5E1922] text-white'
+                      : 'border border-[#C59B43]/40 bg-[#FAF6F0]'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Live Crop Preview */}
+            <div
+              className="relative mx-auto w-full overflow-hidden rounded-xl border border-[#C59B43]/40 bg-[#F2EAE0]"
+              style={{ aspectRatio: `${activePreset.w} / ${activePreset.h}`, maxHeight: '280px' }}
+            >
+              <img
+                src={rawSrc}
+                alt="Crop preview"
+                className="h-full w-full object-cover transition-transform duration-75"
+                style={{
+                  transform: `scale(${zoom})`,
+                  objectPosition: `${50 - posX / 2}% ${50 - posY / 2}%`,
+                }}
+              />
+            </div>
+
+            {/* Zoom & Position Sliders */}
+            <div className="space-y-2 text-xs">
+              <label className="block">
+                <span className="font-medium">Zoom: {zoom.toFixed(2)}×</span>
+                <input
+                  type="range"
+                  min="1"
+                  max="3"
+                  step="0.05"
+                  value={zoom}
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  className="w-full accent-[#5E1922]"
+                />
+              </label>
+              <label className="block">
+                <span className="font-medium">Move Left / Right</span>
+                <input
+                  type="range"
+                  min="-100"
+                  max="100"
+                  value={posX}
+                  onChange={(e) => setPosX(Number(e.target.value))}
+                  className="w-full accent-[#5E1922]"
+                />
+              </label>
+              <label className="block">
+                <span className="font-medium">Move Up / Down</span>
+                <input
+                  type="range"
+                  min="-100"
+                  max="100"
+                  value={posY}
+                  onChange={(e) => setPosY(Number(e.target.value))}
+                  className="w-full accent-[#5E1922]"
+                />
+              </label>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRawSrc('')}
+                className="flex-1 rounded-full border border-[#C59B43]/40 py-2.5 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCrop}
+                className="flex-1 rounded-full bg-[#5E1922] py-2.5 text-xs font-semibold uppercase tracking-wider text-white"
+              >
+                Crop & Upload
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
